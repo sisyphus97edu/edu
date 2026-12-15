@@ -143,6 +143,10 @@
       line-height: 1.45;
       white-space: pre-line;
     }
+    .teacher-setup-tag {
+      color: #d32f2f;
+      font-weight: 700;
+    }
     .results-table button.name-link {
       background: none;
       border: 0;
@@ -490,6 +494,29 @@ function sortResources(items) {
   });
 }
 
+function renderNote(element, text) {
+  element.textContent = "";
+  const parts = String(text || "").split(/(\[교사설정\]|https?:\/\/[^\s]+)/g);
+  parts.forEach(part => {
+    if (!part) return;
+    if (part === "[교사설정]") {
+      const span = document.createElement("span");
+      span.className = "teacher-setup-tag";
+      span.textContent = part;
+      element.appendChild(span);
+    } else if (/^https?:\/\//.test(part)) {
+      const link = document.createElement("a");
+      link.href = part;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = part;
+      element.appendChild(link);
+    } else {
+      element.appendChild(document.createTextNode(part));
+    }
+  });
+}
+
 function openDetailModal(item) {
   document.getElementById("modalTitle").textContent = item["자료이름"] || "이름 없는 자료";
   const metaParts = [];
@@ -499,7 +526,7 @@ function openDetailModal(item) {
   if (item["단원"]) metaParts.push(item["단원"]);
   if (item["자료종류"]) metaParts.push(item["자료종류"]);
   document.getElementById("modalMeta").textContent = metaParts.join(" · ");
-  document.getElementById("modalBody").textContent = item["비고"] || "(등록된 설명이 없습니다.)";
+  renderNote(document.getElementById("modalBody"), item["비고"] || "(등록된 설명이 없습니다.)");
 
   const openBtn = document.getElementById("modalOpenLinkBtn");
   if (item["외부링크"]) {
@@ -591,7 +618,7 @@ function renderResources() {
     noteTd.className = "note-cell";
     const noteDiv = document.createElement("div");
     noteDiv.className = "note-clamp";
-    noteDiv.textContent = item["비고"] || "";
+    renderNote(noteDiv, item["비고"] || "");
     noteTd.appendChild(noteDiv);
     tr.appendChild(noteTd);
 
