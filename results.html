@@ -193,6 +193,21 @@
     .results-table button.qr-btn:hover {
       background: #355078;
     }
+    .results-table button.source-btn {
+      width: 100%;
+      padding: 6px 3px;
+      border: 0;
+      border-radius: 6px;
+      background: #607d9f;
+      color: #fff;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .results-table button.source-btn:hover {
+      background: #4b6584;
+    }
     .results-table button.edit-btn {
       width: 100%;
       padding: 7px 4px;
@@ -207,15 +222,16 @@
     .results-table button.edit-btn:hover {
       background: #475569;
     }
-    .results-table col.grade { width: 5.5%; }
-    .results-table col.semester { width: 5.5%; }
-    .results-table col.subject { width: 7.5%; }
-    .results-table col.unit { width: 9.5%; }
-    .results-table col.name { width: 15%; }
-    .results-table col.type { width: 7.5%; }
-    .results-table col.note { width: 26.5%; }
-    .results-table col.resource { width: 16%; }
-    .results-table col.manage { width: 7%; }
+    .results-table col.grade { width: 5%; }
+    .results-table col.semester { width: 5%; }
+    .results-table col.subject { width: 7%; }
+    .results-table col.unit { width: 8.5%; }
+    .results-table col.name { width: 14%; }
+    .results-table col.type { width: 6.5%; }
+    .results-table col.note { width: 23.5%; }
+    .results-table col.source { width: 8.5%; }
+    .results-table col.resource { width: 15.5%; }
+    .results-table col.manage { width: 6.5%; }
 
     /* 상세 설명 모달 */
     .modal-backdrop {
@@ -285,6 +301,7 @@
       .results-table { font-size: 11px; }
       .results-table th, .results-table td { padding: 7px 3px; }
       .results-table button.table-btn,
+      .results-table button.source-btn,
       .results-table button.edit-btn { font-size: 10px; padding: 5px 2px; }
     }
     @media (max-width: 560px) {
@@ -292,6 +309,7 @@
       .results-table { font-size: 10px; }
       .results-table th, .results-table td { padding: 5px 2px; }
       .results-table button.table-btn,
+      .results-table button.source-btn,
       .results-table button.edit-btn { font-size: 9px; padding: 4px 1px; }
     }
   </style>
@@ -340,7 +358,7 @@
     <div class="keyword-area">
       <label for="keywordSearch"><strong>키워드 검색</strong></label>
       <input id="keywordSearch" class="keyword-input" type="search"
-             placeholder="자료 이름이나 설명에 포함된 단어를 입력하세요.">
+             placeholder="자료 이름이나 설명, 출처에 포함된 단어를 입력하세요.">
     </div>
 
     <p id="resultCount" class="result-count"></p>
@@ -350,17 +368,17 @@
         <colgroup>
           <col class="grade"><col class="semester"><col class="subject">
           <col class="unit"><col class="name"><col class="type">
-          <col class="note"><col class="resource"><col class="manage">
+          <col class="note"><col class="source"><col class="resource"><col class="manage">
         </colgroup>
         <thead>
           <tr>
             <th>학년</th><th>학기</th><th>과목</th><th>단원/영역</th>
             <th>자료 이름</th><th>자료 종류</th><th>간단한 설명</th>
-            <th>자료</th><th>수정</th>
+            <th>출처</th><th>자료</th><th>수정</th>
           </tr>
         </thead>
         <tbody id="resultList">
-          <tr><td colspan="9">자료를 불러오는 중입니다.</td></tr>
+          <tr><td colspan="10">자료를 불러오는 중입니다.</td></tr>
         </tbody>
       </table>
     </div>
@@ -525,6 +543,7 @@ function openDetailModal(item) {
   if (item["과목"]) metaParts.push(item["과목"]);
   if (item["단원"]) metaParts.push(item["단원"]);
   if (item["자료종류"]) metaParts.push(item["자료종류"]);
+  if (item["출처"]) metaParts.push("출처: " + item["출처"]);
   document.getElementById("modalMeta").textContent = metaParts.join(" · ");
   renderNote(document.getElementById("modalBody"), item["비고"] || "(등록된 설명이 없습니다.)");
 
@@ -560,7 +579,7 @@ function renderResources() {
     if (keyword) {
       const searchable = [
         item["자료ID"], item["학년"], item["학기"], item["과목"],
-        item["단원"], item["자료종류"], item["자료이름"], item["비고"]
+        item["단원"], item["자료종류"], item["자료이름"], item["비고"], item["출처"]
       ].join(" ").toLocaleLowerCase();
       if (!searchable.includes(keyword)) return false;
     }
@@ -575,7 +594,7 @@ function renderResources() {
   if (items.length === 0) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 9;
+    td.colSpan = 10;
     td.textContent = "조건에 맞는 자료가 없습니다.";
     tr.appendChild(td);
     resultList.appendChild(tr);
@@ -621,6 +640,26 @@ function renderResources() {
     renderNote(noteDiv, item["비고"] || "");
     noteTd.appendChild(noteDiv);
     tr.appendChild(noteTd);
+
+    // 출처 (링크면 버튼, 텍스트면 그대로 표시)
+    const sourceTd = document.createElement("td");
+    const sourceVal = String(item["출처"] || "").trim();
+    if (/^https?:\/\//i.test(sourceVal)) {
+      const sourceBtn = document.createElement("button");
+      sourceBtn.type = "button";
+      sourceBtn.className = "source-btn";
+      sourceBtn.textContent = "링크 열기";
+      sourceBtn.title = sourceVal;
+      sourceBtn.addEventListener("click", () => {
+        window.open(sourceVal, "_blank", "noopener");
+      });
+      sourceTd.appendChild(sourceBtn);
+    } else if (sourceVal) {
+      sourceTd.textContent = sourceVal;
+    } else {
+      sourceTd.textContent = "-";
+    }
+    tr.appendChild(sourceTd);
 
     // 자료 (자료 열기 / QR코드로 보기)
     const resourceCell = document.createElement("td");
@@ -674,7 +713,7 @@ function renderResources() {
 }
 
 async function loadResources() {
-  resultList.innerHTML = '<tr><td colspan="9">자료를 불러오는 중입니다.</td></tr>';
+  resultList.innerHTML = '<tr><td colspan="10">자료를 불러오는 중입니다.</td></tr>';
 
   try {
     const response = await fetch(API_URL);
@@ -706,7 +745,7 @@ async function loadResources() {
 
     renderResources();
   } catch (error) {
-    resultList.innerHTML = '<tr><td colspan="9">자료를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</td></tr>';
+    resultList.innerHTML = '<tr><td colspan="10">자료를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</td></tr>';
     console.error(error);
   }
 }
